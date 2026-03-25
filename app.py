@@ -24,21 +24,21 @@ st.sidebar.header("📁 Menu")
 page = st.sidebar.radio(
     "Navigation",
     [
-        "📈 Visualisation",           # (fusion Données + Visualisation + IA)
-        "📅 Prévisions & besoins pièces"   # (NE PAS TOUCHER)
+        "📈 Visualisation",
+        "📅 Prévisions & besoins pièces"
     ]
 )
 
 # -----------------------------------------------------------
-#                      LOAD CSV FILES
+#                      LOAD CSV FILES (STREAMLIT CLOUD VERSION)
 # -----------------------------------------------------------
 df = pd.read_csv(
-    r"C:\Users\fatim\OneDrive\Desktop\donnees_stock_mensuelles_3_ans_separees_semicolon.csv",
+    "donnees_stock_mensuelles_3_ans_separees_semicolon.csv",
     sep=";"
 )
 
 df_pieces = pd.read_csv(
-    r"C:\Users\fatim\OneDrive\Desktop\stock_pieces.csv",
+    "stock_pieces.csv",
     sep=";"
 )
 
@@ -49,26 +49,23 @@ df_pieces.columns = df_pieces.columns.str.strip()
 # ===========================================================
 if page == "📈 Visualisation":
 
-    st.subheader("📊 Données brutes (avec filtre)")
+    st.subheader("📊 Données brutes (filtrables)")
 
-    # ------- FILTRE DES DONNÉES -------
-    choix = st.selectbox(
+    filtre = st.selectbox(
         "Afficher :",
         ["Toutes", "Robots standards", "Robots personnalisés"]
     )
 
-    if choix == "Robots standards":
+    if filtre == "Robots standards":
         st.dataframe(df[["date", "stock_robot_standards"]], use_container_width=True)
-    elif choix == "Robots personnalisés":
+    elif filtre == "Robots personnalisés":
         st.dataframe(df[["date", "stock_robot_personnalises"]], use_container_width=True)
     else:
         st.dataframe(df, use_container_width=True)
 
     st.markdown("---")
 
-    # ====================================================
-    #              STATISTIQUES AVANCÉES
-    # ====================================================
+    # ---------------- STATISTIQUES ----------------
     st.markdown("### 📊 Statistiques avancées")
 
     col1, col2 = st.columns(2)
@@ -85,9 +82,7 @@ if page == "📈 Visualisation":
 
     st.markdown("---")
 
-    # ====================================================
-    #                 GRAPHES D'ÉVOLUTION
-    # ====================================================
+    # ---------------- GRAPHIQUES ----------------
     st.markdown("### 📈 Évolution des stocks")
 
     chart_std = alt.Chart(df).mark_line(color="#4F46E5", strokeWidth=3).encode(
@@ -107,19 +102,15 @@ if page == "📈 Visualisation":
 
     st.markdown("---")
 
-    # ====================================================
-    #                 PRÉDICTION IA
-    # ====================================================
+    # ---------------- PREDICTIONS IA ----------------
     st.markdown("### 🤖 IA — Prédiction du mois prochain")
 
     X = np.arange(len(df)).reshape(-1, 1)
 
-    # IA standards
     model_std = RandomForestRegressor(n_estimators=200, random_state=42)
     model_std.fit(X, df["stock_robot_standards"])
     pred_std = float(model_std.predict([[len(df)]])[0])
 
-    # IA personnalisés
     model_perso = RandomForestRegressor(n_estimators=200, random_state=42)
     model_perso.fit(X, df["stock_robot_personnalises"])
     pred_perso = float(model_perso.predict([[len(df)]])[0])
@@ -130,15 +121,12 @@ if page == "📈 Visualisation":
 
     st.markdown("---")
 
-    # ====================================================
-    #        IA — PROJECTION SUR 6 MOIS
-    # ====================================================
+    # ---------------- PROJECTIONS IA ----------------
     st.markdown("### 🔮 Projection IA sur 6 mois")
 
-    future_x = np.arange(len(df), len(df)+6).reshape(-1, 1)
-
-    proj_std = model_std.predict(future_x)
-    proj_perso = model_perso.predict(future_x)
+    futur = np.arange(len(df), len(df)+6).reshape(-1, 1)
+    proj_std = model_std.predict(futur)
+    proj_perso = model_perso.predict(futur)
 
     df_proj = pd.DataFrame({
         "mois": [f"M+{i}" for i in range(1, 7)],
@@ -150,29 +138,28 @@ if page == "📈 Visualisation":
 
     st.markdown("---")
 
-    # ====================================================
-    #           DÉTECTION D’ANOMALIES
-    # ====================================================
-    st.markdown("### ⚠️ Anomalies détectées")
+    # ---------------- ANOMALIES ----------------
+    st.markdown("### ⚠️ Détection d'anomalies")
 
-    anomalies_std = df[df["stock_robot_standards"] < (df["stock_robot_standards"].mean() - 2*df["stock_robot_standards"].std())]
-    anomalies_perso = df[df["stock_robot_personnalises"] < (df["stock_robot_personnalises"].mean() - 2*df["stock_robot_personnalises"].std())]
+    seuil_std = df["stock_robot_standards"].mean() - 2 * df["stock_robot_standards"].std()
+    seuil_perso = df["stock_robot_personnalises"].mean() - 2 * df["stock_robot_personnalises"].std()
+
+    anomalies_std = df[df["stock_robot_standards"] < seuil_std]
+    anomalies_perso = df[df["stock_robot_personnalises"] < seuil_perso]
 
     if anomalies_std.empty and anomalies_perso.empty:
         st.success("Aucune anomalie détectée ✔️")
     else:
         st.error("Anomalies détectées :")
         if not anomalies_std.empty:
-            st.write("🔴 Robots standards :", anomalies_std)
+            st.write("🔴 Standards :", anomalies_std)
         if not anomalies_perso.empty:
-            st.write("🔴 Robots personnalisés :", anomalies_perso)
+            st.write("🔴 Personnalisés :", anomalies_perso)
 
     st.markdown("---")
 
-    # ====================================================
-    #                ANALYSE DE CORRÉLATION
-    # ====================================================
-    st.markdown("### 🔗 Corrélation des deux stocks")
+    # ---------------- CORRÉLATION ----------------
+    st.markdown("### 🔗 Corrélation des séries")
 
     corr = df["stock_robot_standards"].corr(df["stock_robot_personnalises"])
 
@@ -185,14 +172,13 @@ if page == "📈 Visualisation":
 
 
 # ===========================================================
-#        ONGLET 2 — PREVISIONS & BESOINS PIECES
-#        (INTERDIT DE MODIFIER — VERSION VALIDÉE)
+#      ONGLET 2 — PRÉVISIONS & BESOINS PIÈCES (INTACT)
 # ===========================================================
 elif page == "📅 Prévisions & besoins pièces":
 
     st.subheader("📅 Besoins en pièces — Calculés grâce aux prédictions IA")
 
-    # ---- 1. PREDICTIONS IA ----
+    # ---- IA ----
     X = np.arange(len(df)).reshape(-1, 1)
 
     model_std = RandomForestRegressor(n_estimators=200, random_state=42)
@@ -206,7 +192,7 @@ elif page == "📅 Prévisions & besoins pièces":
     st.info(f"📦 Robots standards prévus : **{pred_std:.2f}**")
     st.info(f"🤖 Robots personnalisés prévus : **{pred_perso:.2f}**")
 
-    # ---- 2. CONSOMMATION ----
+    # ---- CONSOMMATION ----
     conso_standard = {"visserie": 30, "moteur": 1, "capteur": 2, "module_personnalise": 0}
     conso_perso   = {"visserie": 40, "moteur": 1, "capteur": 3, "module_personnalise": 1}
 
@@ -224,7 +210,6 @@ elif page == "📅 Prévisions & besoins pièces":
 
         manque = max(0, besoin - stock)
 
-        # Niveau d’alerte
         if manque > 0:
             niveau = "🔴 À commander"
         elif stock < (0.2 * besoin):
@@ -242,7 +227,7 @@ elif page == "📅 Prévisions & besoins pièces":
 
     df_besoins = pd.DataFrame(besoins)
 
-    # == LIGNES BLEUES ==
+    # ---- LIGNES BLEUES ----
     st.subheader("📘 Pièces à commander")
 
     df_commandes = df_besoins[df_besoins["à_commander"] > 0]
@@ -264,7 +249,7 @@ elif page == "📅 Prévisions & besoins pièces":
             </div>
             """, unsafe_allow_html=True)
 
-    # == TABLEAU COLORE ==
+    # ---- TABLEAU ----
     def color_rows(row):
         if "🔴" in row["alerte"]:
             return ['background-color: #FEE2E2'] * len(row)
@@ -275,7 +260,9 @@ elif page == "📅 Prévisions & besoins pièces":
     st.subheader("📦 Tableau détaillé")
     st.dataframe(df_besoins.style.apply(color_rows, axis=1), use_container_width=True)
 
-    st.subheader("📥 Export CSV")
+    # ---- EXPORT CSV ----
+    st.subheader("📥 Exporter les pièces à commander")
+
     if not df_commandes.empty:
         csv_export = df_commandes.to_csv(index=False).encode("utf-8")
         st.download_button(
@@ -284,3 +271,5 @@ elif page == "📅 Prévisions & besoins pièces":
             file_name="pieces_a_commander.csv",
             mime="text/csv"
         )
+    else:
+        st.info("Aucune pièce à exporter.")
